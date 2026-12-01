@@ -212,11 +212,43 @@ HAI 1.4
   CAN HAS STRING?
 
   I HAS A word ITZ "LOLCODE"
-  VISIBLE I IZ STRING'Z LEN YR word MKAY        BTW 7
-  VISIBLE I IZ STRING'Z AT YR word AN YR 0 MKAY BTW L
+  VISIBLE STRING'Z LEN word        BTW 7
+  VISIBLE STRING'Z AT word AN 0    BTW L
 KTHXBYE
 ```
 
+### BIGNUM — Arbitrary-Size Integers
+```
+CAN HAS BIGNUM?
+```
+Numbers are YARNs of decimal digits with an optional leading `-` or `+`, so they
+can be as large as memory allows. NUMBR arguments are accepted too. Results are
+always YARNs in canonical form (no leading zeros, no `+`, no `-0`).
+
+| Function | Arguments | Description |
+|----------|-----------|-------------|
+| `BIGNUM'Z ADD` | a, b | a + b |
+| `BIGNUM'Z SUB` | a, b | a - b |
+| `BIGNUM'Z MUL` | a, b | a * b |
+| `BIGNUM'Z DIV` | a, b | Quotient, truncated toward zero |
+| `BIGNUM'Z MOD` | a, b | Remainder, with the sign of *a* |
+| `BIGNUM'Z CMP` | a, b | -1, 0 or 1 as a is less than, equal to, or greater than b |
+| `BIGNUM'Z NEG` | a | -a |
+| `BIGNUM'Z POW` | a, e | a to the power e; e must be a non-negative NUMBR |
+
+A malformed number or a division by zero is a runtime error.
+
+**Example:**
+```lolcode
+HAI 1.4
+  CAN HAS BIGNUM?
+  I HAS A f ITZ "1"
+  IM IN YR loop UPPIN YR i TIL BOTH SAEM i AN 30
+    f R I IZ BIGNUM'Z MUL YR f AN YR SUM OF i AN 1 MKAY
+  IM OUTTA YR loop
+  VISIBLE f        BTW 265252859812191058636308480000000
+KTHXBYE
+```
 ### STDLIB — Utilities
 
 ```
@@ -235,7 +267,7 @@ HAI 1.4
   CAN HAS STDLIB?
 
   STDLIB'Z MIX 42
-  VISIBLE I IZ STDLIB'Z BLOW YR 100 MKAY   BTW random number 0-99
+  VISIBLE STDLIB'Z BLOW 100    BTW random number 0-99
 KTHXBYE
 ```
 
@@ -279,27 +311,27 @@ HAI 1.4
   CAN HAS STDLIB?
 
   BTW seed RNG
-  I IZ STDLIB'Z MIX YR 1337 MKAY
+  STDLIB'Z MIX 1337
 
   BTW create a small model
-  I HAS A mdl ITZ I IZ BRAINZ'Z KREEAYT YR "layers=2,heads=2,hidden=64,ff=256,ctx=32" MKAY
+  I HAS A mdl ITZ BRAINZ'Z KREEAYT "layers=2,heads=2,hidden=64,ff=256,ctx=32"
 
   BTW training loop
   I HAS A step ITZ 0
   IM IN YR loop UPPIN YR step TIL BOTH SAEM step AN 500
-    I HAS A loss ITZ I IZ BRAINZ'Z STUDEE YR mdl AN YR "HAI WORLD KTHXBYE" AN YR 0.001 MKAY
+    I HAS A loss ITZ BRAINZ'Z STUDEE mdl AN "HAI WORLD KTHXBYE" AN 0.001
     BOTH SAEM MOD OF step AN 100 AN 0, O RLY?
       YA RLY, VISIBLE "step " AN step AN " loss " AN loss
     OIC
   IM OUTTA YR loop
 
   BTW generate
-  I HAS A out ITZ I IZ BRAINZ'Z SPEEK YR mdl AN YR "HAI" AN YR 20 AN YR 0.8 MKAY
+  I HAS A out ITZ BRAINZ'Z SPEEK mdl AN "HAI" AN 20 AN 0.8
   VISIBLE out
 
   BTW save and cleanup
-  I IZ BRAINZ'Z SAVE YR mdl AN YR "model.brainz" MKAY
-  I IZ BRAINZ'Z KTHXBAI YR mdl MKAY
+  BRAINZ'Z SAVE mdl AN "model.brainz"
+  BRAINZ'Z KTHXBAI mdl
 KTHXBYE
 ```
 

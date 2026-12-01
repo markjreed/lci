@@ -29,6 +29,7 @@ SET(HDRS
   unicode.h
   error.h
   binding.h
+  bignum.h
   inet.h
   intern.h
   vm.h
@@ -44,6 +45,7 @@ SET(SRCS
   unicode.c
   error.c
   binding.c
+  bignum.c
   inet.c
   intern.c
   vm.c

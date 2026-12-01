@@ -1,5 +1,6 @@
 #include "binding.h"
 #include "inet.h"  /* for sockets */
+#include "bignum.h"
 
 char *sanitizeInput(char *input)
 {
@@ -284,6 +285,72 @@ ReturnObject *randWrapper(struct scopeobject *scope)
 	return createReturnObject(RT_RETURN, ret);
 }
 
+/**
+ * Fetches the named argument as a string.  The caller deletes the result.
+ */
+static ValueObject *getBigArg(struct scopeobject *scope, char *name)
+{
+	ValueObject *arg = getArg(scope, name);
+	return arg ? castStringImplicit(arg, scope) : NULL;
+}
+static ReturnObject *bigFail(const char *fn, BigStatus st)
+{
+	fprintf(stderr, "BIGNUM'Z %s: %s\n", fn, bigStatusMessage(st));
+	return NULL;
+}
+static ReturnObject *bigBinaryWrapper(struct scopeobject *scope, char op, const char *fn)
+{
+	ValueObject *a = getBigArg(scope, "a");
+	ValueObject *b = getBigArg(scope, "b");
+	char *res = NULL;
+	BigStatus st = BIG_BADNUM;
+	if (a && b) st = bigArith(op, getString(a), getString(b), &res);
+	if (a) deleteValueObject(a);
+	if (b) deleteValueObject(b);
+	if (st != BIG_OK) return bigFail(fn, st);
+	return createReturnObject(RT_RETURN, createStringValueObject(res));
+}
+ReturnObject *bigaddWrapper(struct scopeobject *scope) { return bigBinaryWrapper(scope, '+', "ADD"); }
+ReturnObject *bigsubWrapper(struct scopeobject *scope) { return bigBinaryWrapper(scope, '-', "SUB"); }
+ReturnObject *bigmulWrapper(struct scopeobject *scope) { return bigBinaryWrapper(scope, '*', "MUL"); }
+ReturnObject *bigdivWrapper(struct scopeobject *scope) { return bigBinaryWrapper(scope, '/', "DIV"); }
+ReturnObject *bigmodWrapper(struct scopeobject *scope) { return bigBinaryWrapper(scope, '%', "MOD"); }
+ReturnObject *bigcmpWrapper(struct scopeobject *scope)
+{
+	ValueObject *a = getBigArg(scope, "a");
+	ValueObject *b = getBigArg(scope, "b");
+	int cmp = 0;
+	BigStatus st = BIG_BADNUM;
+	if (a && b) st = bigCompare(getString(a), getString(b), &cmp);
+	if (a) deleteValueObject(a);
+	if (b) deleteValueObject(b);
+	if (st != BIG_OK) return bigFail("CMP", st);
+	return createReturnObject(RT_RETURN, createIntegerValueObject(cmp));
+}
+ReturnObject *bignegWrapper(struct scopeobject *scope)
+{
+	ValueObject *a = getBigArg(scope, "a");
+	char *res = NULL;
+	BigStatus st = BIG_BADNUM;
+	if (a) st = bigNegate(getString(a), &res);
+	if (a) deleteValueObject(a);
+	if (st != BIG_OK) return bigFail("NEG", st);
+	return createReturnObject(RT_RETURN, createStringValueObject(res));
+}
+ReturnObject *bigpowWrapper(struct scopeobject *scope)
+{
+	ValueObject *a = getBigArg(scope, "a");
+	ValueObject *e = getArg(scope, "e");
+	char *res = NULL;
+	BigStatus st = BIG_BADNUM;
+	if (a && e) {
+		if (e->type != VT_INTEGER) st = BIG_BADARG;
+		else st = bigPow(getString(a), getInteger(e), &res);
+	}
+	if (a) deleteValueObject(a);
+	if (st != BIG_OK) return bigFail("POW", st);
+	return createReturnObject(RT_RETURN, createStringValueObject(res));
+}
 void loadLibrary(ScopeObject *scope, IdentifierNode *target)
 {
 	char *name = NULL;
@@ -375,6 +442,25 @@ void loadLibrary(ScopeObject *scope, IdentifierNode *target)
 		if (!val) goto loadLibraryAbort;
 		lib = NULL;
 
+		if (!updateScopeValue(scope, scope, id, val)) goto loadLibraryAbort;
+		deleteIdentifierNode(id);
+	} else if (!strcmp(name, "BIGNUM")) {
+		lib = createScopeObject(scope);
+		if (!lib) goto loadLibraryAbort;
+		loadBinding(lib, "ADD", "a b", &bigaddWrapper);
+		loadBinding(lib, "SUB", "a b", &bigsubWrapper);
+		loadBinding(lib, "MUL", "a b", &bigmulWrapper);
+		loadBinding(lib, "DIV", "a b", &bigdivWrapper);
+		loadBinding(lib, "MOD", "a b", &bigmodWrapper);
+		loadBinding(lib, "CMP", "a b", &bigcmpWrapper);
+		loadBinding(lib, "NEG", "a", &bignegWrapper);
+		loadBinding(lib, "POW", "a e", &bigpowWrapper);
+		id = createIdentifierNode(IT_DIRECT, (void *)copyString("BIGNUM"), NULL, NULL, 0);
+		if (!id) goto loadLibraryAbort;
+		if (!createScopeValue(scope, scope, id)) goto loadLibraryAbort;
+		val = createArrayValueObject(lib);
+		if (!val) goto loadLibraryAbort;
+		lib = NULL;
 		if (!updateScopeValue(scope, scope, id, val)) goto loadLibraryAbort;
 		deleteIdentifierNode(id);
 	}
